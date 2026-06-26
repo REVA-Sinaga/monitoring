@@ -3,42 +3,69 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\KejadianDarurat;
-use Illuminate\Http\RedirectResponse;
+use App\Models\LaporanKegiatan;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
 
 class KejadianDaruratController extends Controller
 {
-    public function index(Request $request): View
+    /**
+     * Tampilkan daftar kejadian darurat dari laporan yang is_darurat = true
+     */
+    public function index(Request $request)
     {
-        $kejadians = KejadianDarurat::with('kegiatan', 'petugas')
-            ->when($request->level, fn ($q, $v) => $q->where('level', $v))
-            ->when($request->status, fn ($q, $v) => $q->where('status', $v))
-            ->latest()->paginate(10)->withQueryString();
+        $query = LaporanKegiatan::where('is_darurat', true)
+            ->with(['kegiatan', 'petugas']);
 
-        return view('admin.kejadian-darurat.index', compact('kejadians'));
+        // Filter level
+        if ($request->filled('level')) {
+            $query->where('level', $request->level);
+        }
+
+        // Filter status (pending, diproses, selesai)
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        $kejadian = $query->orderBy('created_at', 'desc')->paginate(15);
+
+        return view('admin.kejadian-darurat.index', compact('kejadian'));
     }
 
-    public function show(int $id): View
+    /**
+     * Tampilkan detail kejadian darurat
+     */
+    public function show($id)
     {
-        $kejadian = KejadianDarurat::with('kegiatan', 'petugas')->findOrFail($id);
+        $kejadian = LaporanKegiatan::where('is_darurat', true)
+            ->with(['kegiatan', 'petugas'])
+            ->findOrFail($id);
 
         return view('admin.kejadian-darurat.show', compact('kejadian'));
     }
 
-    public function proses(int $id): RedirectResponse
+    /**
+     * Update status kejadian darurat menjadi diproses
+     */
+    public function proses($id)
     {
-        KejadianDarurat::where('status', 'pending')->findOrFail($id)->update(['status' => 'diproses']);
+        $kejadian = LaporanKegiatan::where('is_darurat', true)->findOrFail($id);
+        $kejadian->update(['status' => 'diproses']);
 
-        return back()->with('success', 'Kejadian sedang diproses.');
+        return redirect()
+            ->route('admin.kejadian-darurat.index')
+            ->with('success', 'Status kejadian darurat berhasil diubah menjadi DIPROSES.');
     }
 
-    public function selesai(Request $request, int $id): RedirectResponse
+    /**
+     * Update status kejadian darurat menjadi selesai
+     */
+    public function selesai($id)
     {
-        $data = $request->validate(['tindakan_admin' => ['required', 'string']]);
-        KejadianDarurat::findOrFail($id)->update([...$data, 'status' => 'selesai']);
+        $kejadian = LaporanKegiatan::where('is_darurat', true)->findOrFail($id);
+        $kejadian->update(['status' => 'selesai']);
 
-        return back()->with('success', 'Kejadian telah diselesaikan.');
+        return redirect()
+            ->route('admin.kejadian-darurat.index')
+            ->with('success', 'Status kejadian darurat berhasil diubah menjadi SELESAI.');
     }
 }

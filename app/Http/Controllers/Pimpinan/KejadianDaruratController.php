@@ -3,26 +3,43 @@
 namespace App\Http\Controllers\Pimpinan;
 
 use App\Http\Controllers\Controller;
-use App\Models\KejadianDarurat;
+use App\Models\LaporanKegiatan;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
 
 class KejadianDaruratController extends Controller
 {
-    public function index(Request $request): View
+    /**
+     * Tampilkan daftar kejadian darurat untuk Pimpinan
+     */
+    public function index(Request $request)
     {
-        $kejadians = KejadianDarurat::with('kegiatan', 'petugas')
-            ->when($request->level, fn ($q, $v) => $q->where('level', $v))
-            ->when($request->status, fn ($q, $v) => $q->where('status', $v))
-            ->latest()->paginate(10)->withQueryString();
+        $query = LaporanKegiatan::where('is_darurat', true)
+            ->with(['kegiatan', 'petugas']);
 
-        return view('pimpinan.kejadian-darurat', compact('kejadians'));
+        // Filter level
+        if ($request->filled('level')) {
+            $query->where('level', $request->level);
+        }
+
+        // Filter status
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        $kejadian = $query->orderBy('created_at', 'desc')->paginate(15);
+
+        return view('pimpinan.kejadian-darurat.index', compact('kejadian'));
     }
 
-    public function show(int $id): View
+    /**
+     * Tampilkan detail kejadian darurat
+     */
+    public function show($id)
     {
-        $kejadian = KejadianDarurat::with('kegiatan', 'petugas')->findOrFail($id);
+        $kejadian = LaporanKegiatan::where('is_darurat', true)
+            ->with(['kegiatan', 'petugas'])
+            ->findOrFail($id);
 
-        return view('pimpinan.kejadian-darurat-detail', compact('kejadian'));
+        return view('pimpinan.kejadian-darurat.show', compact('kejadian'));
     }
 }

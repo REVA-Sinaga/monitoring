@@ -133,6 +133,8 @@
             box-shadow: inset 3px 0 0 var(--accent-color);
         }
 
+
+
         .app-wrapper {
             min-height: 100vh;
             margin-left: var(--sidebar-width);
@@ -334,6 +336,8 @@
             background-color: var(--secondary-color);
         }
 
+        
+
         @media (max-width: 767.98px) {
             .sidebar {
                 display: none;
@@ -355,6 +359,325 @@
                 font-size: 1.25rem;
             }
         }
+
+/* ============================================================
+   PERBAIKAN - CEK KOTAK SALING TINDIH
+   ============================================================ */
+
+/* --- 1. PASTIKAN SEMUA CARD TIDAK SALING TINDIH --- */
+.row.g-3 .col-12,
+.row.g-3 .col-md-4,
+.row.g-3 .col-md-6,
+.row.g-3 .col-xl-3 {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.row.g-3 .col-12 .card,
+.row.g-3 .col-md-4 .card,
+.row.g-3 .col-md-6 .card,
+.row.g-3 .col-xl-3 .card {
+    width: 100%;
+    height: 100%;
+    min-height: 100%;
+    overflow: hidden;
+}
+
+/* --- 2. PASTIKAN CARD BODY TIDAK MELUAP --- */
+.row.g-3 .col-12 .card .card-body,
+.row.g-3 .col-md-4 .card .card-body,
+.row.g-3 .col-md-6 .card .card-body,
+.row.g-3 .col-xl-3 .card .card-body {
+    width: 100%;
+    overflow: hidden;
+    word-wrap: break-word;
+}
+
+/* --- 3. PERBAIKI STATISTIK CARD --- */
+.row.g-3 .col-12 .card .card-body .d-flex,
+.row.g-3 .col-md-4 .card .card-body .d-flex,
+.row.g-3 .col-md-6 .card .card-body .d-flex,
+.row.g-3 .col-xl-3 .card .card-body .d-flex {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px;
+    flex-wrap: nowrap;
+}
+
+.row.g-3 .col-12 .card .card-body .d-flex .flex-grow-1,
+.row.g-3 .col-md-4 .card .card-body .d-flex .flex-grow-1,
+.row.g-3 .col-md-6 .card .card-body .d-flex .flex-grow-1,
+.row.g-3 .col-xl-3 .card .card-body .d-flex .flex-grow-1 {
+    flex: 1;
+    min-width: 0;
+}
+
+/* --- 4. PERBAIKI GRAFIK --- */
+#monthlyActivityChart,
+#statusDistributionChart,
+#chart {
+    max-width: 100% !important;
+    max-height: 100% !important;
+}
+
+/* --- 5. PERBAIKI TABEL --- */
+.table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.table {
+    width: 100%;
+    margin-bottom: 0;
+}
+
+/* --- 6. PERBAIKI KONTEN CARD --- */
+.content-card {
+    overflow: hidden;
+}
+
+.content-card .card-body {
+    overflow: hidden;
+}
+
+/* --- 7. PERBAIKI LIST GROUP --- */
+.list-group {
+    overflow: hidden;
+}
+
+.list-group-item {
+    overflow: hidden;
+    word-wrap: break-word;
+}
+
+/* --- 8. PERBAIKI PROGRESS --- */
+.progress {
+    overflow: hidden;
+}
+
+.progress .progress-bar {
+    overflow: hidden;
+}
+
+/* --- 9. PERBAIKI GAMBAR --- */
+img {
+    max-width: 100%;
+    height: auto;
+}
+
+/* --- 10. PERBAIKI FLOAT & CLEAR --- */
+.row.g-3::before,
+.row.g-3::after {
+    display: table;
+    content: "";
+}
+
+.row.g-3::after {
+    clear: both;
+}
+
+/* --- 11. PERBAIKI POSITION --- */
+.sidebar {
+    overflow-y: auto;
+}
+
+.app-wrapper {
+    overflow-x: hidden;
+}
+
+
+/* ============================================================
+   STAT CARD - PASTI SEJAJAR
+   ============================================================ */
+.stat-link {
+    text-decoration: none !important;
+    display: block !important;
+    height: 100% !important;
+    width: 100% !important;
+}
+
+.stat-card {
+    background: #ffffff;
+    border: 0;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(26, 59, 92, 0.07);
+    transition: all 0.2s ease;
+    height: 100% !important;
+    min-height: 100px;
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+}
+
+.stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 22px rgba(26, 59, 92, 0.12);
+}
+
+.stat-card-body {
+    display: flex !important;
+    align-items: center !important;
+    gap: 14px;
+    padding: 16px 18px;
+    width: 100% !important;
+    height: 100% !important;
+}
+
+.stat-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 11px;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+}
+
+.stat-icon i {
+    font-size: 1.5rem;
+    color: #ffffff;
+}
+
+.stat-info {
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+}
+
+.stat-number {
+    font-size: 1.7rem;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.stat-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #6c757d;
+    line-height: 1.3;
+}
+
+.stat-desc {
+    font-size: 0.68rem;
+    color: #adb5bd;
+    line-height: 1.2;
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 991.98px) {
+    .stat-card-body {
+        padding: 14px 16px;
+        gap: 12px;
+    }
+    .stat-icon {
+        width: 44px !important;
+        height: 44px !important;
+    }
+    .stat-icon i {
+        font-size: 1.3rem !important;
+    }
+    .stat-number {
+        font-size: 1.5rem !important;
+    }
+    .stat-label {
+        font-size: 0.75rem !important;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .stat-card-body {
+        padding: 12px 14px;
+        gap: 10px;
+    }
+    .stat-icon {
+        width: 38px !important;
+        height: 38px !important;
+    }
+    .stat-icon i {
+        font-size: 1.1rem !important;
+    }
+    .stat-number {
+        font-size: 1.3rem !important;
+    }
+    .stat-label {
+        font-size: 0.7rem !important;
+    }
+    .stat-desc {
+        font-size: 0.6rem !important;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .stat-card-body {
+        padding: 10px 12px;
+        gap: 8px;
+    }
+    .stat-icon {
+        width: 32px !important;
+        height: 32px !important;
+    }
+    .stat-icon i {
+        font-size: 0.9rem !important;
+    }
+    .stat-number {
+        font-size: 1.1rem !important;
+    }
+    .stat-label {
+        font-size: 0.62rem !important;
+    }
+    .stat-desc {
+        font-size: 0.55rem !important;
+    }
+}
+
+
+/* ============================================================
+   INFO ITEM - DETAIL KEGIATAN
+   ============================================================ */
+.info-item {
+    display: flex;
+    flex-direction: column;
+    padding: 4px 0;
+}
+
+.info-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04rem;
+    color: #adb5bd;
+    margin-bottom: 1px;
+}
+
+.info-value {
+    font-size: 0.9rem;
+    color: #243746;
+    font-weight: 500;
+}
+
+.info-value.text-capitalize {
+    text-transform: capitalize;
+}
+
+/* --- 12. PERBAIKI RESPONSIVE --- */
+@media (max-width: 767.98px) {
+    .row.g-3 .col-12 .card .card-body .d-flex,
+    .row.g-3 .col-md-4 .card .card-body .d-flex,
+    .row.g-3 .col-md-6 .card .card-body .d-flex,
+    .row.g-3 .col-xl-3 .card .card-body .d-flex {
+        flex-wrap: wrap !important;
+        gap: 8px;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .table-responsive {
+        font-size: 0.75rem;
+    }
+}
+
+
     </style>
 
     @stack('styles')
@@ -378,72 +701,68 @@
             ->map(fn($word) => mb_strtoupper(mb_substr($word, 0, 1)))
             ->implode('');
 
-        $adminMenus = [
-            ['label' => 'Dashboard', 'icon' => 'bi-speedometer2', 'url' => '/admin/dashboard', 'pattern' => 'admin/dashboard'],
-            [
-                'label' => 'Semua Kegiatan',
-                'icon' => 'bi-clipboard-data',
-                'url' => '/admin/semua-kegiatan',
-                'pattern' => ['admin/semua-kegiatan*', 'admin/kegiatan/detail/*'],
-            ],
-            ['label' => 'Buat Kegiatan', 'icon' => 'bi-plus-square', 'url' => '/admin/kegiatan/create', 'pattern' => 'admin/kegiatan/create'],
-            ['label' => 'Kelola User', 'icon' => 'bi-people', 'url' => '/admin/users', 'pattern' => 'admin/users*'],
-            ['section' => 'Laporan'],
-            ['label' => 'Laporan Bulanan', 'icon' => 'bi-calendar-month', 'url' => '/admin/laporan/bulanan', 'pattern' => 'admin/laporan/bulanan*'],
-            ['label' => 'Laporan Tahunan', 'icon' => 'bi-calendar3', 'url' => '/admin/laporan/tahunan', 'pattern' => 'admin/laporan/tahunan*'],
-            [
-                'label' => 'Laporan Per Petugas',
-                'icon' => 'bi-person-lines-fill',
-                'url' => '/admin/laporan/per-petugas',
-                'pattern' => 'admin/laporan/per-petugas*',
-            ],
-            ['section' => 'Dokumentasi'],
-            ['label' => 'Galeri', 'icon' => 'bi-images', 'url' => '/admin/galeri', 'pattern' => 'admin/galeri*'],
-            ['label' => 'Penilaian', 'icon' => 'bi-star', 'url' => '/admin/penilaian', 'pattern' => 'admin/penilaian*'],
-            ['label' => 'Kejadian Darurat', 'icon' => 'bi-exclamation-triangle', 'url' => '/admin/kejadian-darurat', 'pattern' => 'admin/kejadian-darurat*'],
-        ];
+$adminMenus = [
+    ['label' => 'Dashboard', 'icon' => 'bi-speedometer2', 'url' => '/admin/dashboard', 'pattern' => 'admin/dashboard'],
+    [
+        'label' => 'Semua Kegiatan',
+        'icon' => 'bi-clipboard-data',
+        'url' => '/admin/semua-kegiatan',
+        'pattern' => ['admin/semua-kegiatan*', 'admin/kegiatan/detail/*'],
+    ],
+    ['label' => 'Buat Kegiatan', 'icon' => 'bi-plus-square', 'url' => '/admin/kegiatan/create', 'pattern' => 'admin/kegiatan/create'],
+    ['label' => 'Kelola User', 'icon' => 'bi-people', 'url' => '/admin/users', 'pattern' => 'admin/users*'],
+    ['section' => 'Laporan'],
+    ['label' => 'Laporan Bulanan', 'icon' => 'bi-calendar-month', 'url' => '/admin/laporan/bulanan', 'pattern' => 'admin/laporan/bulanan*'],
+    ['label' => 'Laporan Tahunan', 'icon' => 'bi-calendar3', 'url' => '/admin/laporan/tahunan', 'pattern' => 'admin/laporan/tahunan*'],
+    [
+        'label' => 'Laporan Per Petugas',
+        'icon' => 'bi-person-lines-fill',
+        'url' => '/admin/laporan/per-petugas',
+        'pattern' => 'admin/laporan/per-petugas*',
+    ],
+    ['section' => 'Dokumentasi'],
+    ['label' => 'Galeri', 'icon' => 'bi-images', 'url' => '/admin/galeri', 'pattern' => 'admin/galeri*'],
+    ['label' => 'Kejadian Darurat', 'icon' => 'bi-exclamation-triangle', 'url' => '/admin/kejadian-darurat', 'pattern' => 'admin/kejadian-darurat*'],
+];
 
-        $pimpinanMenus = [
-            ['label' => 'Dashboard', 'icon' => 'bi-speedometer2', 'url' => '/pimpinan/dashboard', 'pattern' => 'pimpinan/dashboard'],
-            ['label' => 'Izin Kegiatan', 'icon' => 'bi-clipboard-check', 'url' => '/pimpinan/izin-kegiatan', 'pattern' => 'pimpinan/izin-kegiatan*'],
-            [
-                'label' => 'Monitoring',
-                'icon' => 'bi-graph-up-arrow',
-                'url' => '/pimpinan/monitoring',
-                'pattern' => ['pimpinan/monitoring*', 'pimpinan/kegiatan/detail/*'],
-            ],
-            ['section' => 'Laporan'],
-            ['label' => 'Laporan Bulanan', 'icon' => 'bi-calendar-month', 'url' => '/pimpinan/laporan/bulanan', 'pattern' => 'pimpinan/laporan/bulanan*'],
-            ['label' => 'Laporan Tahunan', 'icon' => 'bi-calendar3', 'url' => '/pimpinan/laporan/tahunan', 'pattern' => 'pimpinan/laporan/tahunan*'],
-            [
-                'label' => 'Laporan Per Petugas',
-                'icon' => 'bi-person-lines-fill',
-                'url' => '/pimpinan/laporan/per-petugas',
-                'pattern' => 'pimpinan/laporan/per-petugas*',
-            ],
-            ['section' => 'Pemantauan'],
-            ['label' => 'Galeri', 'icon' => 'bi-images', 'url' => '/pimpinan/galeri', 'pattern' => 'pimpinan/galeri*'],
-            [
-                'label' => 'Kejadian Darurat',
-                'icon' => 'bi-exclamation-triangle',
-                'url' => '/pimpinan/kejadian-darurat',
-                'pattern' => 'pimpinan/kejadian-darurat*',
-            ],
-            ['label' => 'Penilaian Petugas', 'icon' => 'bi-bar-chart', 'url' => '/pimpinan/penilaian', 'pattern' => 'pimpinan/penilaian*'],
-        ];
+$pimpinanMenus = [
+    ['label' => 'Dashboard', 'icon' => 'bi-speedometer2', 'url' => '/pimpinan/dashboard', 'pattern' => 'pimpinan/dashboard'],
+    ['label' => 'Izin Kegiatan', 'icon' => 'bi-clipboard-check', 'url' => '/pimpinan/izin-kegiatan', 'pattern' => 'pimpinan/izin-kegiatan*'],
+    [
+        'label' => 'Monitoring',
+        'icon' => 'bi-graph-up-arrow',
+        'url' => '/pimpinan/monitoring',
+        'pattern' => ['pimpinan/monitoring*', 'pimpinan/kegiatan/detail/*'],
+    ],
+    ['section' => 'Laporan'],
+    ['label' => 'Laporan Bulanan', 'icon' => 'bi-calendar-month', 'url' => '/pimpinan/laporan/bulanan', 'pattern' => 'pimpinan/laporan/bulanan*'],
+    ['label' => 'Laporan Tahunan', 'icon' => 'bi-calendar3', 'url' => '/pimpinan/laporan/tahunan', 'pattern' => 'pimpinan/laporan/tahunan*'],
+    [
+        'label' => 'Laporan Per Petugas',
+        'icon' => 'bi-person-lines-fill',
+        'url' => '/pimpinan/laporan/per-petugas',
+        'pattern' => 'pimpinan/laporan/per-petugas*',
+    ],
+    ['section' => 'Pemantauan'],
+    ['label' => 'Galeri', 'icon' => 'bi-images', 'url' => '/pimpinan/galeri', 'pattern' => 'pimpinan/galeri*'],
+    ['label' => 'Kejadian Darurat', 'icon' => 'bi-exclamation-triangle', 'url' => '/pimpinan/kejadian-darurat', 'pattern' => 'pimpinan/kejadian-darurat*'],
+];
 
-        $petugasMenus = [
-            ['label' => 'Dashboard', 'icon' => 'bi-speedometer2', 'url' => '/petugas/dashboard', 'pattern' => 'petugas/dashboard'],
-            [
-                'label' => 'Daftar Tugas',
-                'icon' => 'bi-list-check',
-                'url' => '/petugas/tugas',
-                'pattern' => ['petugas/tugas*', 'petugas/kegiatan/detail/*', 'petugas/laporan/create/*', 'petugas/laporan/edit/*'],
-            ],
-            ['label' => 'Riwayat Laporan', 'icon' => 'bi-clock-history', 'url' => '/petugas/laporan/riwayat', 'pattern' => 'petugas/laporan/riwayat*'],
-            ['label' => 'Penilaian Saya', 'icon' => 'bi-award', 'url' => '/petugas/penilaian', 'pattern' => 'petugas/penilaian*'],
-            ['label' => 'Galeri Saya', 'icon' => 'bi-images', 'url' => '/petugas/galeri', 'pattern' => 'petugas/galeri*'],
-        ];
+$petugasMenus = [
+    ['label' => 'Dashboard', 'icon' => 'bi-speedometer2', 'url' => '/petugas/dashboard', 'pattern' => 'petugas/dashboard'],
+    [
+        'label' => 'Daftar Tugas',
+        'icon' => 'bi-list-check',
+        'url' => '/petugas/tugas',
+        'pattern' => ['petugas/tugas*', 'petugas/kegiatan/detail/*', 'petugas/laporan/create/*', 'petugas/laporan/edit/*'],
+    ],
+    ['label' => 'Riwayat Laporan', 'icon' => 'bi-clock-history', 'url' => '/petugas/laporan/riwayat', 'pattern' => 'petugas/laporan/riwayat*'],
+    ['label' => 'Galeri Saya', 'icon' => 'bi-images', 'url' => '/petugas/galeri', 'pattern' => 'petugas/galeri*'],
+   
+];
+
+
+
 
         $menus = match ($role) {
             'admin' => $adminMenus,
@@ -599,11 +918,13 @@
                                 <li>
                                     <hr class="dropdown-divider"></li>
                                 <li>
-                                    <form method="POST" action="{{ url('/logout') }}">
-                                        @csrf
-                                        <button type="submit" class="dropdown-item text-danger">
-                                            <i class="bi bi-box-arrow-right me-2"></i>Logout</button>
-                                    </form></li>
+                                   <form method="POST" action="{{ url('/logout') }}">
+    @csrf
+    <button type="submit" class="dropdown-item text-danger">
+        <i class="bi bi-box-arrow-right me-2"></i>Logout
+    </button>
+</form>
+                                </li>
                             </ul>
                         </div>
                     </div>
@@ -615,20 +936,23 @@
             @auth
                 <div class="page-heading">
                     <h1 class="page-title">@yield('page-title', 'Dashboard')</h1>
-                    <nav aria-label="breadcrumb">
-                        <ol class="breadcrumb">
-                            <li class="breadcrumb-item">
-                                <a href="{{ url("/{$role}/dashboard") }}">
-                                    <i class="bi bi-house-door me-1"></i>Dashboard
-                                </a></li>
-                            @hasSection('breadcrumb')
-                                @yield('breadcrumb')
-                            @else
-                                <li class="breadcrumb-item active" aria-current="page">
-                                    @yield('page-title', 'Dashboard')</li>
-                            @endif
-                        </ol>
-                    </nav>
+                   <!-- Di layout, breadcrumb sudah otomatis menampilkan Dashboard -->
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item">
+            <a href="{{ url("/{$role}/dashboard") }}">
+                <i class="bi bi-house-door me-1"></i>Dashboard
+            </a>
+        </li>
+        @hasSection('breadcrumb')
+            @yield('breadcrumb')
+        @else
+            <li class="breadcrumb-item active" aria-current="page">
+                @yield('page-title', 'Dashboard')
+            </li>
+        @endif
+    </ol>
+</nav>
                 </div>
             @endauth
 

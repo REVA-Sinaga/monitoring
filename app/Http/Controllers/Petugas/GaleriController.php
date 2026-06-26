@@ -6,19 +6,35 @@ use App\Http\Controllers\Controller;
 use App\Models\Kegiatan;
 use App\Models\LaporanKegiatan;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Illuminate\Support\Facades\Auth;
 
 class GaleriController extends Controller
 {
-    public function index(Request $request): View
+    /**
+     * Galeri - HANYA FOTO MILIK PETUGAS INI
+     */
+    public function index(Request $request)
     {
-        $fotos = LaporanKegiatan::with('kegiatan')->where('petugas_id', $request->user()->id)->whereNotNull('foto_path')
-            ->when($request->kegiatan_id, fn ($q, $v) => $q->where('kegiatan_id', $v))
-            ->when($request->tanggal, fn ($q, $v) => $q->whereDate('tanggal_laporan', $v))
-            ->when($request->search, fn ($q, $v) => $q->whereHas('kegiatan', fn ($s) => $s->where('nama_kegiatan', 'like', "%{$v}%")))
-            ->latest('tanggal_laporan')->paginate(12)->withQueryString();
-        $kegiatans = Kegiatan::whereHas('laporan', fn ($q) => $q->where('petugas_id', $request->user()->id))->orderBy('nama_kegiatan')->get();
+        $petugasId = Auth::id();
 
-        return view('petugas.galeri', compact('fotos', 'kegiatans'));
+        // Ambil semua laporan petugas yang memiliki foto (HANYA MILIK PETUGAS INI)
+        $query = LaporanKegiatan::where('petugas_id', $petugasId)
+            ->whereNotNull('foto_path')
+            ->with('kegiatan')
+            ->orderBy('tanggal_laporan', 'desc');
+
+        // Filter berdasarkan kegiatan (hanya kegiatan yang ditugaskan ke petugas ini)
+        if ($request->filled('kegiatan_id')) {
+            $query->where('kegiatan_id', $request->kegiatan_id);
+        }
+
+        $laporans = $query->paginate(20);
+
+        // Ambil daftar kegiatan petugas untuk filter (HANYA MILIK PETUGAS INI)
+        $kegiatanList = Kegiatan::whereHas('petugasTugas', function ($q) use ($petugasId) {
+            $q->where('petugas_id', $petugasId);
+        })->get();
+
+        return view('petugas.galeri', compact('laporans', 'kegiatanList'));
     }
 }

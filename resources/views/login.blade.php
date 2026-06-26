@@ -104,9 +104,10 @@
             box-shadow: 0 14px 32px rgba(8, 28, 46, 0.25);
         }
 
-        .agency-logo svg {
+        .agency-logo img {
             width: 100%;
             height: 100%;
+            object-fit: contain;
         }
 
         .agency-name {
@@ -232,9 +233,10 @@
             box-shadow: 0 7px 18px rgba(26, 59, 92, 0.1);
         }
 
-        .mobile-logo svg {
+        .mobile-logo img {
             width: 100%;
             height: 100%;
+            object-fit: contain;
         }
 
         .login-heading {
@@ -348,6 +350,55 @@
             transform: translateY(-1px);
         }
 
+        /* ============================================================
+           TAMBAHAN: FORGOT PASSWORD SECTION
+           ============================================================ */
+        .forgot-password-section {
+            margin-top: 20px;
+            padding: 16px 18px;
+            background: #FFF8E1;
+            border: 1px solid #FFE082;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .forgot-password-section .forgot-label {
+            font-size: 13px;
+            color: #6c757d;
+            margin-bottom: 4px;
+        }
+
+        .forgot-password-section .forgot-label i {
+            color: #F1C40F;
+            margin-right: 4px;
+        }
+
+        .forgot-password-section .admin-contact {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1A3B5C;
+        }
+
+        .forgot-password-section .admin-contact i {
+            color: #F1C40F;
+            margin-right: 6px;
+        }
+
+        .forgot-password-section .admin-detail {
+            font-size: 12px;
+            color: #1A3B5C;
+            margin-top: 4px;
+        }
+
+        .forgot-password-section .admin-detail i {
+            margin-right: 4px;
+        }
+
+        .forgot-password-section .admin-detail .separator {
+            margin: 0 8px;
+            color: #BDBDBD;
+        }
+
         .login-security {
             display: flex;
             align-items: center;
@@ -408,16 +459,13 @@
 <body>
     <main class="login-page">
         <div class="login-shell">
+            <!-- IDENTITY PANEL (KIRI) -->
             <section class="identity-panel" aria-label="Identitas aplikasi">
                 <div class="agency-brand">
                     <div class="agency-logo" aria-hidden="true">
-                        <svg viewBox="0 0 64 64" role="img">
-                            <path d="M32 4 55 14v15c0 15-9 25-23 31C18 54 9 44 9 29V14L32 4Z" fill="#1A3B5C"></path>
-                            <path d="M14 31c8-8 15-5 22-1 6 3 11 3 17-2v7c-6 5-12 5-19 2-7-4-13-6-20 2v-8Z" fill="#3498DB"></path>
-                            <path d="M17 41c6-5 12-4 18-1 6 3 11 4 16 0-3 7-9 12-19 16-8-4-13-8-15-15Z" fill="#F1C40F"></path>
-                            <path d="M23 15h18v13H23z" fill="#FFFFFF"></path>
-                            <path d="M27 11h10v4H27zM27 18h3v10h-3zM34 18h3v10h-3z" fill="#3498DB"></path>
-                        </svg>
+                        <img src="{{ asset('images/logo-bbws.png') }}"
+                             alt="Logo BBWS Sumatera II"
+                             style="width: 100%; height: 100%; object-fit: contain;">
                     </div>
                     <div>
                         <h2 class="agency-name">Balai Besar Wilayah Sungai Sumatera II</h2>
@@ -457,17 +505,15 @@
                 </div>
             </section>
 
+            <!-- FORM PANEL (KANAN) -->
             <section class="form-panel">
                 <div class="login-card">
+                    <!-- Mobile Brand -->
                     <div class="mobile-brand">
                         <div class="mobile-logo" aria-hidden="true">
-                            <svg viewBox="0 0 64 64" role="img">
-                                <path d="M32 4 55 14v15c0 15-9 25-23 31C18 54 9 44 9 29V14L32 4Z" fill="#1A3B5C"></path>
-                                <path d="M14 31c8-8 15-5 22-1 6 3 11 3 17-2v7c-6 5-12 5-19 2-7-4-13-6-20 2v-8Z" fill="#3498DB"></path>
-                                <path d="M17 41c6-5 12-4 18-1 6 3 11 4 16 0-3 7-9 12-19 16-8-4-13-8-15-15Z" fill="#F1C40F"></path>
-                                <path d="M23 15h18v13H23z" fill="#FFFFFF"></path>
-                                <path d="M27 11h10v4H27zM27 18h3v10h-3zM34 18h3v10h-3z" fill="#3498DB"></path>
-                            </svg>
+                            <img src="{{ asset('images/logo-bbws.png') }}"
+                                 alt="Logo BBWS Sumatera II"
+                                 style="width: 100%; height: 100%; object-fit: contain;">
                         </div>
                         <div>
                             <div class="fw-bold" style="color: var(--primary-color);">BBWS Sumatera II</div>
@@ -541,6 +587,23 @@
                             Login</button>
                     </form>
 
+                    <!-- ============================================================
+                    TAMBAHAN: FORGOT PASSWORD - HUBUNGI ADMIN
+                    ============================================================ -->
+                    <div class="forgot-password-section">
+                        <div class="forgot-label">
+                            <i class="bi bi-question-circle"></i> Lupa sandi?
+                        </div>
+                        <div class="admin-contact">
+                            <i class="bi bi-headset"></i> Hubungi Admin Divisi Sungai Pantai 1
+                        </div>
+                        <div class="admin-detail">
+                            <i class="bi bi-envelope"></i> admin@bbws.com
+                            <span class="separator">|</span>
+                            <i class="bi bi-telephone"></i> (+62) 88261110513
+                        </div>
+                    </div>
+
                     <div class="login-security">
                         <i class="bi bi-shield-check" aria-hidden="true"></i>
                         <span>Akses dilindungi dan hanya untuk pengguna berwenang.</span>
@@ -574,4 +637,3 @@
 </body>
 
 </html>
-

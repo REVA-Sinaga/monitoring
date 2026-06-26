@@ -7,100 +7,210 @@ use App\Models\Kegiatan;
 use App\Models\KegiatanPetugas;
 use App\Models\LaporanKegiatan;
 use App\Models\User;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
-use Illuminate\View\View;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class LaporanController extends Controller
 {
-    public function laporanBulanan(Request $request): View
+    /**
+     * Laporan Bulanan
+     */
+    public function laporanBulanan(Request $request)
     {
-        $data = $this->bulananData($request);
+        $tahun = $request->tahun ?? date('Y');
+        $bulan = $request->bulan ?? date('m');
 
-        return view($this->viewPrefix($request).'.laporan.bulanan', $data);
+        $kegiatans = Kegiatan::whereYear('tanggal_mulai', $tahun)
+            ->whereMonth('tanggal_mulai', $bulan)
+            ->with('pembuat', 'petugasTugas.petugas', 'laporans')
+            ->get();
+
+        $laporans = LaporanKegiatan::whereYear('tanggal_laporan', $tahun)
+            ->whereMonth('tanggal_laporan', $bulan)
+            ->with('kegiatan', 'petugas')
+            ->get();
+
+        $tahunList = Kegiatan::selectRaw('YEAR(tanggal_mulai) as tahun')
+            ->distinct()
+            ->orderBy('tahun', 'desc')
+            ->pluck('tahun');
+
+        $namaBulan = Carbon::createFromDate($tahun, $bulan, 1)->translatedFormat('F');
+
+        return view('admin.laporan-bulanan', compact(
+            'kegiatans',
+            'laporans',
+            'tahun',
+            'bulan',
+            'tahunList',
+            'namaBulan'
+        ));
     }
 
-    public function exportBulananPdf(Request $request): Response
+    /**
+     * Export Laporan Bulanan PDF
+     */
+    public function exportBulananPdf(Request $request)
     {
-        return Pdf::loadView('pdf.laporan-bulanan', $this->bulananData($request))->download('laporan-bulanan.pdf');
+        $tahun = $request->tahun ?? date('Y');
+        $bulan = $request->bulan ?? date('m');
+
+        $kegiatans = Kegiatan::whereYear('tanggal_mulai', $tahun)
+            ->whereMonth('tanggal_mulai', $bulan)
+            ->with('pembuat', 'petugasTugas.petugas', 'laporans')
+            ->get();
+
+        $namaBulan = Carbon::createFromDate($tahun, $bulan, 1)->translatedFormat('F');
+
+        $pdf = Pdf::loadView('admin.pdf-bulanan', compact('kegiatans', 'tahun', 'bulan', 'namaBulan'));
+        return $pdf->download("laporan_bulanan_{$tahun}_{$bulan}.pdf");
     }
 
-    public function laporanTahunan(Request $request): View
+    /**
+     * Laporan Tahunan
+     */
+    public function laporanTahunan(Request $request)
     {
-        $data = $this->tahunanData($request);
+        $tahun = $request->tahun ?? date('Y');
 
-        return view($this->viewPrefix($request).'.laporan.tahunan', $data);
+        $rekapBulanan = [];
+        for ($bulan = 1; $bulan <= 12; $bulan++) {
+            $rekapBulanan[] = [
+                'bulan' => Carbon::createFromDate($tahun, $bulan, 1)->translatedFormat('F'),
+                'total_kegiatan' => Kegiatan::whereYear('tanggal_mulai', $tahun)
+                    ->whereMonth('tanggal_mulai', $bulan)
+                    ->count(),
+                'kegiatan_selesai' => Kegiatan::whereYear('tanggal_mulai', $tahun)
+                    ->whereMonth('tanggal_mulai', $bulan)
+                    ->where('status', 'selesai')
+                    ->count(),
+                'total_laporan' => LaporanKegiatan::whereYear('tanggal_laporan', $tahun)
+                    ->whereMonth('tanggal_laporan', $bulan)
+                    ->count()
+            ];
+        }
+
+        $rekapJenis = [
+            'survey' => Kegiatan::whereYear('tanggal_mulai', $tahun)->where('jenis_kegiatan', 'survey')->count(),
+            'pemantauan' => Kegiatan::whereYear('tanggal_mulai', $tahun)->where('jenis_kegiatan', 'pemantauan')->count(),
+            'pemeliharaan' => Kegiatan::whereYear('tanggal_mulai', $tahun)->where('jenis_kegiatan', 'pemeliharaan')->count(),
+        ];
+
+        $rekapStatus = [
+            'direncanakan' => Kegiatan::whereYear('tanggal_mulai', $tahun)->where('status', 'direncanakan')->count(),
+            'siap_dikerjakan' => Kegiatan::whereYear('tanggal_mulai', $tahun)->where('status', 'siap_dikerjakan')->count(),
+            'dalam_proses' => Kegiatan::whereYear('tanggal_mulai', $tahun)->where('status', 'dalam_proses')->count(),
+            'selesai' => Kegiatan::whereYear('tanggal_mulai', $tahun)->where('status', 'selesai')->count(),
+            'ditolak' => Kegiatan::whereYear('tanggal_mulai', $tahun)->where('status', 'ditolak')->count(),
+        ];
+
+        $tahunList = Kegiatan::selectRaw('YEAR(tanggal_mulai) as tahun')
+            ->distinct()
+            ->orderBy('tahun', 'desc')
+            ->pluck('tahun');
+
+        return view('admin.laporan-tahunan', compact(
+            'rekapBulanan',
+            'rekapJenis',
+            'rekapStatus',
+            'tahun',
+            'tahunList'
+        ));
     }
 
-    public function exportTahunanPdf(Request $request): Response
-    {
-        return Pdf::loadView('pdf.laporan-tahunan', $this->tahunanData($request))->download('laporan-tahunan.pdf');
+/**
+ * Export Laporan Tahunan PDF
+ */
+public function exportTahunanPdf(Request $request)
+{
+    $tahun = $request->tahun ?? date('Y');
+
+    $rekapBulanan = [];
+    for ($bulan = 1; $bulan <= 12; $bulan++) {
+        $rekapBulanan[] = [
+            'bulan' => Carbon::createFromDate($tahun, $bulan, 1)->translatedFormat('F'),
+            'total_kegiatan' => Kegiatan::whereYear('tanggal_mulai', $tahun)
+                ->whereMonth('tanggal_mulai', $bulan)
+                ->count(),
+            'kegiatan_selesai' => Kegiatan::whereYear('tanggal_mulai', $tahun)
+                ->whereMonth('tanggal_mulai', $bulan)
+                ->where('status', 'selesai')
+                ->count(),
+            'total_laporan' => LaporanKegiatan::whereYear('tanggal_laporan', $tahun)
+                ->whereMonth('tanggal_laporan', $bulan)
+                ->count()
+        ];
     }
 
-    public function laporanPerPetugas(Request $request): View
+    $pdf = Pdf::loadView('admin.pdf-tahunan', compact('rekapBulanan', 'tahun'));
+    return $pdf->download("laporan_tahunan_{$tahun}.pdf");
+}
+    /**
+     * Laporan Per Petugas
+     */
+    public function laporanPerPetugas(Request $request)
     {
-        $data = $this->perPetugasData($request);
+        $petugasId = $request->petugas_id;
+        $tahun = $request->tahun ?? date('Y');
 
-        return view($this->viewPrefix($request).'.laporan.per-petugas', $data);
-    }
-
-    public function exportPerPetugasPdf(Request $request): Response
-    {
-        return Pdf::loadView('pdf.laporan-per-petugas', $this->perPetugasData($request))->download('laporan-per-petugas.pdf');
-    }
-
-    private function bulananData(Request $request): array
-    {
-        $tahun = (int) $request->input('tahun', now()->year);
-        $bulan = (int) $request->input('bulan', now()->month);
-        $laporan = LaporanKegiatan::with('petugas', 'kegiatan')
-            ->whereYear('tanggal_laporan', $tahun)->whereMonth('tanggal_laporan', $bulan)
-            ->latest('tanggal_laporan')->paginate(15)->withQueryString();
-
-        return compact('tahun', 'bulan', 'laporan') + ['statistik' => [
-            'total_laporan' => $laporan->total(),
-            'aktif' => Kegiatan::where('status', 'dalam_proses')->count(),
-            'selesai' => Kegiatan::where('status', 'selesai')->whereYear('updated_at', $tahun)->whereMonth('updated_at', $bulan)->count(),
-        ]];
-    }
-
-    private function tahunanData(Request $request): array
-    {
-        $tahun = (int) $request->input('tahun', now()->year);
-        $laporanCounts = LaporanKegiatan::whereYear('tanggal_laporan', $tahun)->get()->countBy(fn ($item) => $item->tanggal_laporan->month);
-        $selesaiCounts = Kegiatan::where('status', 'selesai')->whereYear('updated_at', $tahun)->get()->countBy(fn ($item) => $item->updated_at->month);
-        $rekapBulanan = collect(range(1, 12))->map(fn ($bulan) => [
-            'bulan' => Carbon::create(null, $bulan)->translatedFormat('F'),
-            'laporan' => $laporanCounts->get($bulan, 0),
-            'selesai' => $selesaiCounts->get($bulan, 0),
-        ]);
-        $rekapJenis = Kegiatan::whereYear('tanggal_mulai', $tahun)->selectRaw('jenis_kegiatan, COUNT(*) jumlah')->groupBy('jenis_kegiatan')->pluck('jumlah', 'jenis_kegiatan');
-        $rekapStatus = Kegiatan::whereYear('tanggal_mulai', $tahun)->selectRaw('status, COUNT(*) jumlah')->groupBy('status')->pluck('jumlah', 'status');
-
-        return compact('tahun', 'rekapBulanan', 'rekapJenis', 'rekapStatus');
-    }
-
-    private function perPetugasData(Request $request): array
-    {
-        $tahun = (int) $request->input('tahun', now()->year);
         $petugasList = User::where('role', 'petugas')->orderBy('name')->get();
-        $petugas = $request->petugas_id ? User::where('role', 'petugas')->find($request->petugas_id) : null;
-        $laporan = LaporanKegiatan::with('kegiatan.penugasan')
-            ->when($petugas, fn ($q) => $q->where('petugas_id', $petugas->id))
-            ->whereYear('tanggal_laporan', $tahun)->latest('tanggal_laporan')->get();
-        $info = $petugas ? [
-            'total_tugas' => KegiatanPetugas::where('petugas_id', $petugas->id)->count(),
-            'total_selesai' => KegiatanPetugas::where('petugas_id', $petugas->id)->whereHas('kegiatan', fn ($q) => $q->where('status', 'selesai'))->count(),
-            'rata_rata' => KegiatanPetugas::where('petugas_id', $petugas->id)->avg('nilai'),
-        ] : null;
 
-        return compact('tahun', 'petugasList', 'petugas', 'laporan', 'info');
+        $laporans = collect();
+        $selectedPetugas = null;
+        $totalLaporan = 0;
+        $kegiatanDikerjakan = 0;
+
+        if ($petugasId) {
+            $selectedPetugas = User::find($petugasId);
+            $laporans = LaporanKegiatan::where('petugas_id', $petugasId)
+                ->whereYear('tanggal_laporan', $tahun)
+                ->with('kegiatan')
+                ->orderBy('tanggal_laporan', 'desc')
+                ->get();
+
+            $totalLaporan = $laporans->count();
+            $kegiatanDikerjakan = KegiatanPetugas::where('petugas_id', $petugasId)
+                ->where('status_terima', 'diterima')
+                ->count();
+        }
+
+        $tahunList = LaporanKegiatan::selectRaw('YEAR(tanggal_laporan) as tahun')
+            ->distinct()
+            ->orderBy('tahun', 'desc')
+            ->pluck('tahun');
+
+        if ($tahunList->isEmpty()) {
+            $tahunList = collect([date('Y')]);
+        }
+
+        return view('admin.laporan-per-petugas', compact(
+            'petugasList',
+            'laporans',
+            'selectedPetugas',
+            'totalLaporan',
+            'kegiatanDikerjakan',
+            'tahun',
+            'tahunList'
+        ));
     }
 
-    private function viewPrefix(Request $request): string
+    /**
+     * Export Laporan Per Petugas PDF
+     */
+    public function exportPerPetugasPdf(Request $request)
     {
-        return $request->user()->role === 'pimpinan' ? 'pimpinan' : 'admin';
+        $petugasId = $request->petugas_id;
+        $tahun = $request->tahun ?? date('Y');
+
+        $petugas = User::find($petugasId);
+        $laporans = LaporanKegiatan::where('petugas_id', $petugasId)
+            ->whereYear('tanggal_laporan', $tahun)
+            ->with('kegiatan')
+            ->orderBy('tanggal_laporan', 'desc')
+            ->get();
+
+        $pdf = Pdf::loadView('admin.pdf-per-petugas', compact('petugas', 'laporans', 'tahun'));
+        return $pdf->download("laporan_petugas_{$petugas->name}_{$tahun}.pdf");
     }
 }

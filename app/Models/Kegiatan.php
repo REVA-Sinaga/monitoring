@@ -4,13 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
+use Carbon\Carbon;
 
 class Kegiatan extends Model
 {
     use HasFactory;
+
+    protected $table = 'kegiatans';
 
     protected $fillable = [
         'nama_kegiatan',
@@ -26,53 +26,152 @@ class Kegiatan extends Model
         'target_selesai',
         'status',
         'approved_by_pimpinan_at',
-        'alasan_penolakan',
         'dibuat_oleh_admin_id',
+        'rekomendasi_tindak_lanjut',
+        'catatan_admin',
     ];
 
-    protected function casts(): array
-    {
-        return [
-            'tanggal_mulai' => 'date',
-            'tanggal_selesai' => 'date',
-            'target_selesai' => 'date',
-            'approved_by_pimpinan_at' => 'datetime',
-        ];
-    }
+    protected $casts = [
+        'tanggal_mulai' => 'date',
+        'tanggal_selesai' => 'date',
+        'target_selesai' => 'date',
+        'approved_by_pimpinan_at' => 'datetime',
+    ];
 
-    public function dibuatOlehAdmin(): BelongsTo
+    /**
+     * Relasi ke User (Admin yang membuat kegiatan)
+     */
+    public function pembuat()
     {
         return $this->belongsTo(User::class, 'dibuat_oleh_admin_id');
     }
 
-    public function penugasan(): HasOne
+    /**
+     * Relasi ke KegiatanPetugas (TAMBAHKAN INI)
+     */
+    public function petugasTugas()
     {
-        return $this->hasOne(KegiatanPetugas::class);
+        return $this->hasMany(KegiatanPetugas::class);
     }
 
-    public function laporan(): HasMany
+    /**
+     * Relasi ke LaporanKegiatan (TAMBAHKAN INI)
+     */
+    public function laporans()
     {
         return $this->hasMany(LaporanKegiatan::class);
     }
 
-    public function kejadianDarurat(): HasMany
+    /**
+     * Relasi ke Notifikasi
+     */
+    public function notifikasis()
+    {
+        return $this->hasMany(Notifikasi::class);
+    }
+
+    /**
+     * Relasi ke KejadianDarurat
+     */
+    public function kejadianDarurat()
     {
         return $this->hasMany(KejadianDarurat::class);
     }
 
-    public function getTargetLaporanAttribute(): int
+    /**
+     * Hitung progress kegiatan
+     */
+    public function getProgressAttribute()
     {
-        return $this->jenis_kegiatan === 'survey'
-            ? 1
-            : (int) max(1, $this->tanggal_mulai->diffInDays($this->tanggal_selesai) + 1);
+        $totalLaporan = $this->laporans()->count();
+        $targetLaporan = $this->getTargetLaporan();
+
+        if ($targetLaporan == 0) {
+            return 0;
+        }
+
+        $progress = ($totalLaporan / $targetLaporan) * 100;
+        return min($progress, 100);
     }
 
-    public function getProgressAttribute(): float
+    /**
+     * Get target laporan berdasarkan jenis kegiatan
+     */
+    public function getTargetLaporan()
     {
-        $jumlah = array_key_exists('laporan_count', $this->attributes)
-            ? (int) $this->attributes['laporan_count']
-            : $this->laporan()->count();
+        if ($this->jenis_kegiatan == 'survey') {
+            return 1;
+        }
 
-        return min(100, ($jumlah / $this->target_laporan) * 100);
+        if ($this->tanggal_mulai && $this->tanggal_selesai) {
+            return $this->tanggal_mulai->diffInDays($this->tanggal_selesai) + 1;
+        }
+
+        return 1;
+    }
+
+    /**
+     * Cek apakah kegiatan melewati deadline
+     */
+    public function isOverdue()
+    {
+        if ($this->status === 'selesai' || $this->status === 'ditolak') {
+            return false;
+        }
+        return now()->greaterThan($this->tanggal_selesai);
+    }
+
+    /**
+     * Hitung sisa hari sampai deadline
+     */
+    public function getSisaHari()
+    {
+        if ($this->status === 'selesai' || $this->status === 'ditolak') {
+            return 0;
+        }
+
+        $now = now();
+        $deadline = Carbon::parse($this->tanggal_selesai);
+
+        if ($now->greaterThan($deadline)) {
+            return 0;
+        }
+
+        $hoursDiff = $now->diffInHours($deadline, false);
+        $days = ceil($hoursDiff / 24);
+
+        return max(0, (int) $days);
+    }
+
+    /**
+     * Dapatkan status deadline
+     */
+    public function getDeadlineStatus()
+    {
+        if ($this->status === 'selesai') {
+            return ['label' => '✅ Selesai', 'class' => 'text-success'];
+        }
+
+        if ($this->status === 'ditolak') {
+            return ['label' => '❌ Ditolak', 'class' => 'text-danger'];
+        }
+
+        $sisaHari = $this->getSisaHari();
+
+        if ($sisaHari <= 0) {
+            return ['label' => '⚠️ Terlambat!', 'class' => 'text-danger fw-bold'];
+        } elseif ($sisaHari <= 3) {
+            return ['label' => '🔥 ' . $sisaHari . ' hari tersisa', 'class' => 'text-warning fw-bold'];
+        } else {
+            return ['label' => '📅 ' . $sisaHari . ' hari tersisa', 'class' => 'text-muted'];
+        }
+    }
+
+    /**
+     * Scope untuk filter status
+     */
+    public function scopeStatus($query, $status)
+    {
+        return $query->where('status', $status);
     }
 }

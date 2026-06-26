@@ -2,26 +2,34 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Notifikasi extends Model
 {
+    use HasFactory;
+
     protected $table = 'notifikasis';
 
-    protected $fillable = ['user_id', 'kegiatan_id', 'judul', 'pesan', 'tipe', 'is_dibaca'];
+    protected $fillable = [
+        'user_id',
+        'kegiatan_id',
+        'judul',
+        'pesan',
+        'tipe',
+        'is_dibaca',
+    ];
 
-    protected function casts(): array
-    {
-        return ['is_dibaca' => 'boolean'];
-    }
+    protected $casts = [
+        'is_dibaca' => 'boolean',
+    ];
 
-    public function user(): BelongsTo
+    public function user()
     {
         return $this->belongsTo(User::class);
     }
 
-    public function kegiatan(): BelongsTo
+    public function kegiatan()
     {
         return $this->belongsTo(Kegiatan::class);
     }

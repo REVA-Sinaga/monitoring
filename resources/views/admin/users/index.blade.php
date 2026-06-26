@@ -11,6 +11,7 @@
                     <option value="{{ $role }}" @selected(request('role') === $role)>{{ ucfirst($role) }}</option>
                 @endforeach
             </select>
+            
         </form>
         <a class="btn btn-primary" href="{{ route('admin.users.create') }}">Tambah User
         </a>

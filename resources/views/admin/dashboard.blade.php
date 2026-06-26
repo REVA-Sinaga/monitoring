@@ -10,21 +10,20 @@
 @section('content')
     <x-alert />
 
-    <div class="row g-3 g-xl-4 mb-4">
-        <div class="col-12 col-sm-6 col-xl-3">
-            <x-stat-card icon="bi-clipboard-data" judul="Total Kegiatan" :angka="$statistik['total_kegiatan']" warna="#1A3B5C" keterangan="Seluruh data kegiatan" :url="route('admin.kegiatan.index')" />
-        </div>
-        <div class="col-12 col-sm-6 col-xl-3">
-            <x-stat-card icon="bi-check-circle" judul="Kegiatan Selesai" :angka="$statistik['kegiatan_selesai']" warna="#27AE60" keterangan="Kegiatan telah diselesaikan"
-                :url="route('admin.kegiatan.index', ['status' => 'selesai'])" />
-        </div>
-        <div class="col-12 col-sm-6 col-xl-3">
-            <x-stat-card icon="bi-arrow-repeat" judul="Kegiatan Berjalan" :angka="$statistik['kegiatan_berjalan']" warna="#F39C12" keterangan="Sedang dalam proses" :url="route('admin.kegiatan.index', ['status' => 'dalam_proses'])" />
-        </div>
-        <div class="col-12 col-sm-6 col-xl-3">
-            <x-stat-card icon="bi-people" judul="Petugas Aktif" :angka="$statistik['petugas_aktif']" warna="#3498DB" keterangan="Akun dengan role petugas" :url="route('admin.users.index', ['role' => 'petugas'])" />
-        </div>
+<div class="row g-3 g-xl-4 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <x-stat-card icon="bi-clipboard-data" judul="Total Kegiatan" :angka="$statistik['total_kegiatan'] ?? 0" warna="#1A3B5C" keterangan="Seluruh data kegiatan" :url="route('admin.kegiatan.index')" />
     </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <x-stat-card icon="bi-check-circle" judul="Kegiatan Selesai" :angka="$statistik['kegiatan_selesai'] ?? 0" warna="#27AE60" keterangan="Kegiatan telah diselesaikan" :url="route('admin.kegiatan.index', ['status' => 'selesai'])" />
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <x-stat-card icon="bi-arrow-repeat" judul="Kegiatan Berjalan" :angka="$statistik['kegiatan_berjalan'] ?? 0" warna="#F39C12" keterangan="Sedang dalam proses" :url="route('admin.kegiatan.index', ['status' => 'dalam_proses'])" />
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <x-stat-card icon="bi-people" judul="Petugas Aktif" :angka="$statistik['petugas_aktif'] ?? 0" warna="#3498DB" keterangan="Akun dengan role petugas" :url="route('admin.users.index', ['role' => 'petugas'])" />
+    </div>
+</div>
 
     <div class="row g-4 mb-4">
         <div class="col-12 col-xl-8">
@@ -37,7 +36,8 @@
                         <p class="mb-0 text-muted small">Jumlah kegiatan berdasarkan tanggal mulai tahun {{ $tahun }}</p>
                     </div>
                     <span class="badge rounded-pill px-3 py-2" style="color: #1A3B5C; background-color: #E8F3FA;">
-                        {{ $tahun }}</span>
+                        {{ $tahun }}
+                    </span>
                 </div>
                 <div class="card-body p-4">
                     <div style="position: relative; min-height: 310px;">
@@ -76,64 +76,83 @@
     </div>
 
     <div class="row g-4">
-        <div class="col-12 col-xl-7">
-            <div class="card content-card h-100">
-                <div class="card-header bg-white border-0 d-flex align-items-center justify-content-between p-4 pb-3">
-                    <div>
-                        <h5 class="mb-1 fw-bold" style="color: var(--primary-color);">
-                            Kegiatan Terbaru
-                        </h5>
-                        <p class="mb-0 text-muted small">Lima kegiatan yang terakhir ditambahkan</p>
-                    </div>
-                    <a href="{{ route('admin.kegiatan.index') }}" class="btn btn-sm btn-outline-primary">
-                        Lihat Semua
-                    </a>
-                </div>
-
-                <div class="card-body p-0">
-                    @if ($kegiatanTerbaru->isEmpty())
-                        <x-empty-state judul="Belum ada kegiatan" pesan="Kegiatan yang dibuat Admin akan tampil di bagian ini." button-text="Buat Kegiatan"
-                            :button-url="route('admin.kegiatan.create')" icon="bi-clipboard-plus" />
-                    @else
-                        <div class="table-responsive">
-                            <table class="table table-hover align-middle mb-0">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th class="ps-4">Nama Kegiatan</th>
-                                        <th>Jenis</th>
-                                        <th>Status</th>
-                                        <th class="pe-4">Tanggal Mulai</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach ($kegiatanTerbaru as $kegiatan)
-                                        <tr>
-                                            <td class="ps-4">
-                                                <a href="{{ route('admin.kegiatan.detail', $kegiatan->id) }}" class="fw-semibold"
-                                                    style="color: var(--primary-color);">
-                                                    {{ $kegiatan->nama_kegiatan }}
-                                                </a>
-                                                <div class="text-muted small mt-1">
-                                                    {{ $kegiatan->nama_sungai_wilayah }}
-                                                </div></td>
-                                            <td>
-                                                <span class="badge text-bg-light border text-capitalize">
-                                                    {{ $kegiatan->jenis_kegiatan }}</span>
-                                            </td>
-                                            <td>
-                                                <x-badge-status :status="$kegiatan->status" /></td>
-                                            <td class="pe-4 text-nowrap">
-                                                {{ $kegiatan->tanggal_mulai->translatedFormat('d F Y') }}</td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                    @endif
-                </div>
+<div class="col-12 col-xl-7">
+    <div class="card content-card h-100">
+        <div class="card-header bg-white border-0 d-flex align-items-center justify-content-between p-4 pb-3">
+            <div>
+                <h5 class="mb-1 fw-bold" style="color: var(--primary-color);">
+                    Kegiatan Terbaru
+                </h5>
+                <p class="mb-0 text-muted small">Lima kegiatan yang terakhir ditambahkan</p>
             </div>
+            <a href="{{ route('admin.kegiatan.index') }}" class="btn btn-sm btn-outline-primary">
+                Lihat Semua
+            </a>
         </div>
 
+        <div class="card-body p-0">
+            @if ($kegiatanTerbaru->isEmpty())
+                <x-empty-state judul="Belum ada kegiatan" pesan="Kegiatan yang dibuat Admin akan tampil di bagian ini." button-text="Buat Kegiatan"
+                    :button-url="route('admin.kegiatan.create')" icon="bi-clipboard-plus" />
+            @else
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4" style="font-weight: 600; font-size: 0.68rem; text-transform: uppercase; color: #6c757d; letter-spacing: 0.04rem;">Nama Kegiatan</th>
+                                <th style="font-weight: 600; font-size: 0.68rem; text-transform: uppercase; color: #6c757d; letter-spacing: 0.04rem;">Jenis</th>
+                                <th style="font-weight: 600; font-size: 0.68rem; text-transform: uppercase; color: #6c757d; letter-spacing: 0.04rem;">Status</th>
+                                <th class="pe-4" style="font-weight: 600; font-size: 0.68rem; text-transform: uppercase; color: #6c757d; letter-spacing: 0.04rem;">Tanggal Input</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($kegiatanTerbaru as $kegiatan)
+                                <tr>
+                                    <td class="ps-4">
+                                        <a href="{{ route('admin.kegiatan.detail', $kegiatan->id) }}" 
+                                           class="fw-semibold" 
+                                           style="color: var(--primary-color); font-size: 0.82rem; text-decoration: none;">
+                                            {{ $kegiatan->nama_kegiatan }}
+                                        </a>
+                                        <div class="text-muted small mt-1" style="font-size: 0.65rem;">
+                                            <i class="bi bi-water me-1"></i>{{ $kegiatan->nama_sungai_wilayah }}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span style="font-size: 0.75rem; color: #555; font-weight: 500;">
+                                            {{ $kegiatan->jenis_kegiatan }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        @php
+                                            $statusColors = [
+                                                'direncanakan' => '#6c757d',
+                                                'siap_dikerjakan' => '#0DCAF0',
+                                                'dalam_proses' => '#FFC107',
+                                                'selesai' => '#198754',
+                                                'ditolak' => '#DC3545',
+                                            ];
+                                            $color = $statusColors[$kegiatan->status] ?? '#6c757d';
+                                            $label = ucfirst(str_replace('_', ' ', $kegiatan->status));
+                                        @endphp
+                                        <span style="font-weight: 600; font-size: 0.75rem; color: {{ $color }};">
+                                            {{ $label }}
+                                        </span>
+                                    </td>
+<td class="pe-4">
+    <span style="font-size: 0.72rem; color: var(--muted-color);">
+        {{ $kegiatan->created_at->translatedFormat('d M Y') }}
+    </span>
+</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </div>
+    </div>
+</div>
         <div class="col-12 col-xl-5">
             <div class="card content-card h-100">
                 <div class="card-header bg-white border-0 p-4 pb-3">
@@ -163,16 +182,25 @@
                                                 <div class="d-flex align-items-center gap-2">
                                                     <span
                                                         class="d-inline-flex align-items-center justify-content-center flex-shrink-0 rounded-circle text-white fw-bold"
-                                                        style="width: 34px; height: 34px; background-color: var(--secondary-color);">
-                                                        {{ mb_strtoupper(mb_substr($laporan->petugas->name, 0, 1)) }}</span>
-                                                    <span class="fw-semibold">{{ $laporan->petugas->name }}</span>
-                                                </div></td>
+                                                        style="width: 34px; height: 34px; background-color: var(--secondary-color); font-size: 0.75rem;">
+                                                        {{ mb_strtoupper(mb_substr($laporan->petugas->name, 0, 1)) }}
+                                                    </span>
+                                                    <span class="fw-semibold" style="font-size: 0.85rem; color: var(--primary-color);">
+                                                        {{ $laporan->petugas->name }}
+                                                    </span>
+                                                </div>
+                                            </td>
                                             <td>
-                                                <a href="{{ route('admin.kegiatan.detail', $laporan->kegiatan_id) }}" class="text-body fw-semibold">
+                                                <a href="{{ route('admin.kegiatan.detail', $laporan->kegiatan_id) }}" 
+                                                   class="fw-semibold" 
+                                                   style="font-size: 0.85rem; color: var(--primary-color); text-decoration: none;">
                                                     {{ $laporan->kegiatan->nama_kegiatan }}
-                                                </a></td>
-                                            <td class="pe-4 text-nowrap">
-                                                {{ $laporan->tanggal_laporan->translatedFormat('d M Y') }}</td>
+                                                </a>
+                                            </td>
+                                            <td class="pe-4 text-nowrap" style="font-size: 0.82rem; color: var(--muted-color);">
+                                                <i class="bi bi-calendar3 me-1"></i>
+                                                {{ $laporan->tanggal_laporan->translatedFormat('d M Y') }}
+                                            </td>
                                         </tr>
                                     @endforeach
                                 </tbody>
@@ -293,4 +321,3 @@
         });
     </script>
 @endpush
-

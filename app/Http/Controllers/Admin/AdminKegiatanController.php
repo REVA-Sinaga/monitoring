@@ -4,19 +4,20 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Kegiatan;
+use App\Models\KegiatanPetugas;
 use App\Models\LaporanKegiatan;
+use App\Models\Notifikasi;
 use App\Models\User;
-use App\Services\NotifikasiService;
 use Carbon\Carbon;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Illuminate\Support\Facades\Auth;
 
 class AdminKegiatanController extends Controller
 {
-    public function __construct(private readonly NotifikasiService $notifikasi) {}
-
-    public function dashboard(): View
+    /**
+     * Dashboard Admin
+     */
+    public function dashboard()
     {
         $tahun = now()->year;
 
@@ -61,16 +62,13 @@ class AdminKegiatanController extends Controller
         })->values();
 
         $kegiatanTerbaru = Kegiatan::query()
-            ->latest()
-            ->latest('id')
+            ->with(['pembuat', 'petugasTugas.petugas', 'laporans'])
+            ->orderBy('created_at', 'desc')
             ->limit(5)
             ->get();
 
         $laporanTerbaru = LaporanKegiatan::query()
-            ->with([
-                'petugas:id,name',
-                'kegiatan:id,nama_kegiatan',
-            ])
+            ->with(['petugas:id,name', 'kegiatan:id,nama_kegiatan'])
             ->latest('tanggal_laporan')
             ->latest('id')
             ->limit(5)
@@ -82,115 +80,213 @@ class AdminKegiatanController extends Controller
             'grafikBulanan',
             'distribusiStatus',
             'kegiatanTerbaru',
-            'laporanTerbaru',
+            'laporanTerbaru'
         ));
     }
 
-    public function semuaKegiatan(Request $request): View
+    /**
+     * Semua Kegiatan
+     */
+    public function semuaKegiatan(Request $request)
     {
-        $kegiatans = Kegiatan::query()
-            ->with(['penugasan.petugas'])
-            ->withCount('laporan')
-            ->when($request->status, fn ($query, $status) => $query->where('status', $status))
-            ->when($request->jenis_kegiatan, fn ($query, $jenis) => $query->where('jenis_kegiatan', $jenis))
-            ->when($request->tahun, fn ($query, $tahun) => $query->whereYear('tanggal_mulai', $tahun))
-            ->when($request->search, function ($query, $search) {
-                $query->where(function ($subquery) use ($search) {
-                    $subquery->where('nama_kegiatan', 'like', "%{$search}%")
-                        ->orWhere('nama_sungai_wilayah', 'like', "%{$search}%");
-                });
-            })
-            ->latest()
-            ->paginate(10)
-            ->withQueryString();
+        $query = Kegiatan::with(['pembuat', 'petugasTugas.petugas', 'laporans'])
+            ->orderBy('created_at', 'desc');
 
-        $tahunOptions = Kegiatan::query()
-            ->get(['tanggal_mulai'])
-            ->pluck('tanggal_mulai')
-            ->map->year
-            ->unique()
-            ->sortDesc()
-            ->values();
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
 
-        return view('admin.semua-kegiatan', compact('kegiatans', 'tahunOptions'));
+        if ($request->filled('jenis')) {
+            $query->where('jenis_kegiatan', $request->jenis);
+        }
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('nama_kegiatan', 'like', "%{$search}%")
+                    ->orWhere('lokasi', 'like', "%{$search}%");
+            });
+        }
+
+        $kegiatans = $query->paginate(15);
+        $statusList = Kegiatan::select('status')->distinct()->pluck('status');
+        $jenisList = Kegiatan::select('jenis_kegiatan')->distinct()->pluck('jenis_kegiatan');
+
+        return view('admin.semua-kegiatan', compact('kegiatans', 'statusList', 'jenisList'));
     }
 
-    public function detailKegiatan(int $id): View
+    /**
+     * Form Buat Kegiatan
+     */
+    public function create()
     {
-        $kegiatan = Kegiatan::with([
-            'dibuatOlehAdmin',
-            'penugasan.petugas',
-            'laporan.petugas',
-        ])->withCount('laporan')->findOrFail($id);
-
-        return view('admin.detail-kegiatan', compact('kegiatan'));
+        return view('admin.buat-kegiatan');
     }
 
-    public function create(): View
+    /**
+     * Simpan Kegiatan Baru
+     */
+    public function store(Request $request)
     {
-        return view('admin.kegiatan-create');
-    }
-
-    public function store(Request $request): RedirectResponse
-    {
-        $data = $request->validate([
-            'nama_kegiatan' => ['required', 'string', 'max:255'],
-            'jenis_kegiatan' => ['required', 'in:survey,pemantauan,pemeliharaan'],
-            'nama_sungai_wilayah' => ['required', 'string', 'max:255'],
-            'lokasi' => ['required', 'string', 'max:255'],
-            'kecamatan' => ['required', 'string', 'max:255'],
-            'kabupaten' => ['required', 'string', 'max:255'],
-            'koordinat' => ['required', 'regex:/^-?\d+(\.\d+)?,\s*-?\d+(\.\d+)?$/'],
-            'tanggal_mulai' => ['required', 'date'],
-            'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
-            'target_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
-            'deskripsi' => ['required', 'string'],
+        $request->validate([
+            'nama_kegiatan' => 'required|string|max:255',
+            'jenis_kegiatan' => 'required|in:survey,pemantauan,pemeliharaan',
+            'nama_sungai_wilayah' => 'required|string|max:255',
+            'lokasi' => 'required|string|max:255',
+            'kecamatan' => 'nullable|string|max:255',
+            'kabupaten' => 'nullable|string|max:255',
+            'koordinat' => 'nullable|string|max:255',
+            'tanggal_mulai' => 'required|date',
+            'tanggal_selesai' => 'required|date|after_or_equal:tanggal_mulai',
+            'deskripsi' => 'nullable|string',
+            'target_selesai' => 'nullable|date',
         ]);
 
         $kegiatan = Kegiatan::create([
-            ...$data,
+            'nama_kegiatan' => $request->nama_kegiatan,
+            'jenis_kegiatan' => $request->jenis_kegiatan,
+            'nama_sungai_wilayah' => $request->nama_sungai_wilayah,
+            'lokasi' => $request->lokasi,
+            'kecamatan' => $request->kecamatan,
+            'kabupaten' => $request->kabupaten,
+            'koordinat' => $request->koordinat,
+            'tanggal_mulai' => $request->tanggal_mulai,
+            'tanggal_selesai' => $request->tanggal_selesai,
+            'deskripsi' => $request->deskripsi,
+            'target_selesai' => $request->target_selesai,
             'status' => 'direncanakan',
-            'dibuat_oleh_admin_id' => $request->user()->id,
+            'dibuat_oleh_admin_id' => Auth::id(),
         ]);
 
-        $this->notifikasi->kirimKeRole(
-            'pimpinan',
-            'Izin Kegiatan Baru',
-            "Kegiatan {$kegiatan->nama_kegiatan} menunggu persetujuan.",
-            'izin_mulai',
-            $kegiatan,
-        );
+        // Notifikasi ke Pimpinan
+        $pimpinan = User::where('role', 'pimpinan')->first();
+        if ($pimpinan) {
+            Notifikasi::create([
+                'user_id' => $pimpinan->id,
+                'kegiatan_id' => $kegiatan->id,
+                'judul' => '📋 Kegiatan Baru',
+                'pesan' => "Kegiatan '{$kegiatan->nama_kegiatan}' menunggu persetujuan.",
+                'tipe' => 'izin_mulai',
+                'is_dibaca' => false,
+            ]);
+        }
 
-        return redirect()
-            ->route('admin.kegiatan.detail', $kegiatan)
-            ->with('success', 'Kegiatan berhasil dibuat dan dikirim untuk persetujuan Pimpinan.');
+        return redirect()->route('admin.kegiatan.detail', $kegiatan->id)
+            ->with('success', 'Kegiatan berhasil dibuat!');
     }
 
-    public function selesaikan(int $id): RedirectResponse
+    /**
+     * Detail Kegiatan
+     */
+    public function detailKegiatan($id)
     {
-        $kegiatan = Kegiatan::with('penugasan.petugas')->findOrFail($id);
-        abort_unless($kegiatan->status === 'dalam_proses', 422, 'Kegiatan tidak dapat diselesaikan.');
+        $kegiatan = Kegiatan::with([
+            'pembuat',
+            'petugasTugas.petugas',
+            'laporans.petugas'
+        ])->findOrFail($id);
+
+        $petugasTersedia = User::where('role', 'petugas')
+            ->whereDoesntHave('petugasTugas', function ($q) use ($id) {
+                $q->where('kegiatan_id', $id);
+            })
+            ->get();
+
+        return view('admin.detail-kegiatan', compact('kegiatan', 'petugasTersedia'));
+    }
+
+    /**
+     * Edit Kegiatan
+     */
+    public function edit($id)
+    {
+        $kegiatan = Kegiatan::findOrFail($id);
+        return view('admin.edit-kegiatan', compact('kegiatan'));
+    }
+
+    /**
+     * Update Kegiatan
+     */
+    public function update(Request $request, $id)
+    {
+        $kegiatan = Kegiatan::findOrFail($id);
+
+        $request->validate([
+            'nama_kegiatan' => 'required|string|max:255',
+            'jenis_kegiatan' => 'required|in:survey,pemantauan,pemeliharaan',
+            'nama_sungai_wilayah' => 'required|string|max:255',
+            'lokasi' => 'required|string|max:255',
+            'kecamatan' => 'nullable|string|max:255',
+            'kabupaten' => 'nullable|string|max:255',
+            'koordinat' => 'nullable|string|max:255',
+            'tanggal_mulai' => 'required|date',
+            'tanggal_selesai' => 'required|date|after_or_equal:tanggal_mulai',
+            'deskripsi' => 'nullable|string',
+            'target_selesai' => 'nullable|date',
+        ]);
+
+        $kegiatan->update([
+            'nama_kegiatan' => $request->nama_kegiatan,
+            'jenis_kegiatan' => $request->jenis_kegiatan,
+            'nama_sungai_wilayah' => $request->nama_sungai_wilayah,
+            'lokasi' => $request->lokasi,
+            'kecamatan' => $request->kecamatan,
+            'kabupaten' => $request->kabupaten,
+            'koordinat' => $request->koordinat,
+            'tanggal_mulai' => $request->tanggal_mulai,
+            'tanggal_selesai' => $request->tanggal_selesai,
+            'deskripsi' => $request->deskripsi,
+            'target_selesai' => $request->target_selesai,
+        ]);
+
+        return redirect()->route('admin.kegiatan.detail', $kegiatan->id)
+            ->with('success', 'Kegiatan berhasil diperbarui!');
+    }
+
+    /**
+     * Selesaikan Kegiatan
+     */
+    public function selesaikan($id)
+    {
+        $kegiatan = Kegiatan::findOrFail($id);
+
+        if ($kegiatan->status !== 'dalam_proses') {
+            return redirect()->back()->with('error', 'Hanya kegiatan yang sedang berjalan yang dapat diselesaikan.');
+        }
 
         $kegiatan->update(['status' => 'selesai']);
 
-        if ($kegiatan->penugasan?->petugas) {
-            $this->notifikasi->kirim(
-                $kegiatan->penugasan->petugas,
-                'Kegiatan Selesai',
-                "Kegiatan {$kegiatan->nama_kegiatan} telah diselesaikan oleh Admin.",
-                'kegiatan_selesai',
-                $kegiatan,
-            );
+        $pimpinan = User::where('role', 'pimpinan')->first();
+        if ($pimpinan) {
+            Notifikasi::create([
+                'user_id' => $pimpinan->id,
+                'kegiatan_id' => $kegiatan->id,
+                'judul' => '✅ Kegiatan Selesai',
+                'pesan' => "Kegiatan '{$kegiatan->nama_kegiatan}' telah selesai.",
+                'tipe' => 'kegiatan_selesai',
+                'is_dibaca' => false,
+            ]);
         }
 
-        $this->notifikasi->kirimKeRole(
-            'pimpinan',
-            'Kegiatan Selesai',
-            "Kegiatan {$kegiatan->nama_kegiatan} telah selesai.",
-            'kegiatan_selesai',
-            $kegiatan,
-        );
+        $petugasTugas = KegiatanPetugas::where('kegiatan_id', $id)
+            ->where('status_terima', 'diterima')
+            ->with('petugas')
+            ->get();
 
-        return back()->with('success', 'Kegiatan berhasil diselesaikan.');
+        foreach ($petugasTugas as $tugas) {
+            if ($tugas->petugas) {
+                Notifikasi::create([
+                    'user_id' => $tugas->petugas->id,
+                    'kegiatan_id' => $kegiatan->id,
+                    'judul' => '✅ Kegiatan Selesai',
+                    'pesan' => "Kegiatan '{$kegiatan->nama_kegiatan}' telah selesai.",
+                    'tipe' => 'kegiatan_selesai',
+                    'is_dibaca' => false,
+                ]);
+            }
+        }
+
+        return redirect()->route('admin.kegiatan.detail', $kegiatan->id)
+            ->with('success', 'Kegiatan berhasil diselesaikan!');
     }
 }

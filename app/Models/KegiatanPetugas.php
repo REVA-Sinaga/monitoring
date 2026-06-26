@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class KegiatanPetugas extends Model
 {
@@ -20,36 +19,44 @@ class KegiatanPetugas extends Model
         'diterima_at',
         'nilai',
         'catatan_penilaian',
-        'dinilai_at',
-        'dinilai_oleh_admin_id',
+        'nilai_at',
+        'nilai_oleh_admin_id',
     ];
 
-    protected function casts(): array
-    {
-        return [
-            'diterima_at' => 'datetime',
-            'dinilai_at' => 'datetime',
-            'nilai' => 'integer',
-        ];
-    }
+    protected $casts = [
+        'diterima_at' => 'datetime',
+        'nilai_at' => 'datetime',
+    ];
 
-    public function kegiatan(): BelongsTo
+    /**
+     * Relasi ke Kegiatan
+     */
+    public function kegiatan()
     {
         return $this->belongsTo(Kegiatan::class);
     }
 
-    public function petugas(): BelongsTo
+    /**
+     * Relasi ke Petugas (User)
+     */
+    public function petugas()
     {
         return $this->belongsTo(User::class, 'petugas_id');
     }
 
-    public function assignedByAdmin(): BelongsTo
+    /**
+     * Relasi ke Admin yang memberikan penilaian
+     */
+    public function penilai()
     {
-        return $this->belongsTo(User::class, 'assigned_by_admin_id');
+        return $this->belongsTo(User::class, 'nilai_oleh_admin_id');
     }
 
-    public function dinilaiOlehAdmin(): BelongsTo
+    /**
+     * Relasi ke Admin yang menugaskan
+     */
+    public function assignedBy()
     {
-        return $this->belongsTo(User::class, 'dinilai_oleh_admin_id');
+        return $this->belongsTo(User::class, 'assigned_by_admin_id');
     }
 }

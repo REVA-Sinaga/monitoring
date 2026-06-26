@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan Per Petugas - {{ $petugas->name }}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Times New Roman', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: 11px;
+            color: #243746;
+            padding: 25px;
+            background: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .kop-surat {
+            text-align: center;
+            border-bottom: 3px solid #1A3B5C;
+            padding-bottom: 10px;
+            margin-bottom: 16px;
+        }
+        .kop-surat .instansi {
+            font-size: 14px;
+            font-weight: 700;
+            color: #1A3B5C;
+            letter-spacing: 0.05rem;
+            text-transform: uppercase;
+        }
+        .kop-surat .divisi {
+            font-size: 11px;
+            color: #555;
+            margin-top: 2px;
+        }
+        .kop-surat .judul-laporan {
+            font-size: 13px;
+            font-weight: 700;
+            color: #1A3B5C;
+            margin-top: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.04rem;
+        }
+        .kop-surat .periode {
+            font-size: 11px;
+            color: #555;
+            margin-top: 2px;
+        }
+
+        .info-box {
+            background: #f8fafc;
+            padding: 10px 16px;
+            border-radius: 4px;
+            margin-bottom: 16px;
+        }
+        .info-box .row {
+            display: flex;
+            align-items: center;
+            padding: 3px 0;
+        }
+        .info-box .label {
+            color: #1A3B5C;
+            font-size: 10px;
+            font-weight: 600;
+            width: 120px;
+            flex-shrink: 0;
+            text-align: left;
+            padding-right: 6px;
+        }
+        .info-box .label .colon {
+            color: #1A3B5C;
+            margin-left: 4px;
+        }
+        .info-box .value {
+            color: #243746;
+            font-size: 10px;
+            padding-left: 4px;
+        }
+
+        .table-wrapper {
+            flex: 1;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 6px;
+        }
+        table thead th {
+            background: #1A3B5C;
+            color: #fff;
+            padding: 7px 10px;
+            text-align: left;
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            font-weight: 600;
+        }
+        table thead th:first-child {
+            border-radius: 4px 0 0 0;
+        }
+        table thead th:last-child {
+            border-radius: 0 4px 0 0;
+        }
+        table tbody td {
+            padding: 6px 10px;
+            border-bottom: 1px solid #e0e0e0;
+            font-size: 10px;
+            vertical-align: middle;
+        }
+        table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .footer {
+            margin-top: auto;
+            padding-top: 10px;
+            border-top: 1px solid #e0e0e0;
+            text-align: center;
+            color: #7F8C8D;
+            font-size: 8px;
+            position: fixed;
+            bottom: 20px;
+            left: 25px;
+            right: 25px;
+        }
+
+        .text-muted { color: #7F8C8D; }
+
+        @page {
+            margin: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="kop-surat">
+        <div class="instansi">Balai Besar Wilayah Sungai Sumatera II</div>
+        <div class="divisi">Divisi Sungai dan Pantai 1</div>
+        <div class="judul-laporan">Laporan Per Petugas</div>
+        <div class="periode">{{ $petugas->name }} - Tahun {{ $tahun }}</div>
+    </div>
+
+    <div class="info-box">
+        <div class="row">
+            <span class="label">Petugas<span class="colon">:</span></span>
+            <span class="value">{{ $petugas->name }}</span>
+        </div>
+        <div class="row">
+            <span class="label">Email<span class="colon">:</span></span>
+            <span class="value">{{ $petugas->email }}</span>
+        </div>
+        <div class="row">
+            <span class="label">Total Laporan<span class="colon">:</span></span>
+            <span class="value">{{ $laporans->count() }}</span>
+        </div>
+        <div class="row">
+            <span class="label">Tahun<span class="colon">:</span></span>
+            <span class="value">{{ $tahun }}</span>
+        </div>
+        <div class="row">
+            <span class="label">Tanggal Cetak<span class="colon">:</span></span>
+            <span class="value">{{ now()->translatedFormat('d F Y H:i') }}</span>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        @if($laporans->isEmpty())
+            <div style="text-align: center; padding: 30px 0; color: #7F8C8D;">
+                <p>Belum ada laporan dari {{ $petugas->name }} pada tahun {{ $tahun }}.</p>
+            </div>
+        @else
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 22%;">Kegiatan</th>
+                        <th style="width: 12%;">Jenis</th>
+                        <th style="width: 44%;">Deskripsi</th>
+                        <th style="width: 22%;">Tanggal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($laporans as $laporan)
+                        <tr>
+                            <td>
+                                <strong style="font-size: 10px;">{{ $laporan->kegiatan->nama_kegiatan }}</strong>
+                            </td>
+                            <td>
+                                <span style="font-size: 9px; color: #555;">{{ $laporan->kegiatan->jenis_kegiatan }}</span>
+                            </td>
+                            <td>
+                                <span style="font-size: 9px; color: #6c757d; line-height: 1.4;">
+                                    {{ Str::limit($laporan->deskripsi_progress, 120) }}
+                                </span>
+                            </td>
+                            <td>
+                                <div style="font-size: 10px;">{{ $laporan->tanggal_laporan->translatedFormat('d M Y') }}</div>
+                                <div style="font-size: 8px; color: #7F8C8D; margin-top: 1px;">
+                                    {{ $laporan->created_at->translatedFormat('H:i') }}
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+    </div>
+
+    <div class="footer">
+        Dicetak pada {{ now()->translatedFormat('d F Y H:i:s') }} &bull;
+        Sistem Monitoring Kegiatan Lapangan BBWS Sumatera II
+    </div>
+
+</body>
+</html>

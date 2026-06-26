@@ -2,9 +2,7 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -12,11 +10,6 @@ class User extends Authenticatable
 {
     use HasFactory, Notifiable;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var array<int, string>
-     */
     protected $fillable = [
         'name',
         'email',
@@ -27,46 +20,78 @@ class User extends Authenticatable
         'jabatan',
     ];
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var array<int, string>
-     */
     protected $hidden = [
         'password',
         'remember_token',
     ];
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
-    protected function casts(): array
-    {
-        return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
-        ];
-    }
+    protected $casts = [
+        'email_verified_at' => 'datetime',
+    ];
 
-    public function kegiatanDibuat(): HasMany
+    /**
+     * Relasi ke Kegiatan (Admin yang membuat)
+     */
+    public function kegiatanDibuat()
     {
         return $this->hasMany(Kegiatan::class, 'dibuat_oleh_admin_id');
     }
 
-    public function penugasan(): HasMany
+    /**
+     * Relasi ke KegiatanPetugas (Petugas yang ditugaskan)
+     */
+    public function petugasTugas()
     {
         return $this->hasMany(KegiatanPetugas::class, 'petugas_id');
     }
 
-    public function laporanKegiatan(): HasMany
+    /**
+     * Relasi ke KegiatanPetugas (Alias untuk tugasPetugas)
+     */
+    public function tugasPetugas()
+    {
+        return $this->hasMany(KegiatanPetugas::class, 'petugas_id');
+    }
+
+    /**
+     * Relasi ke LaporanKegiatan
+     */
+    public function laporans()
     {
         return $this->hasMany(LaporanKegiatan::class, 'petugas_id');
     }
 
-    public function notifikasi(): HasMany
+    /**
+     * Relasi ke Notifikasi
+     */
+    public function notifikasis()
     {
         return $this->hasMany(Notifikasi::class);
+    }
+
+    /**
+     * Relasi ke KejadianDarurat
+     */
+    public function kejadianDarurat()
+    {
+        return $this->hasMany(KejadianDarurat::class, 'petugas_id');
+    }
+
+    /**
+     * Cek role user
+     */
+    public function isAdmin()
+    {
+        return $this->role === 'admin';
+    }
+
+    public function isPimpinan()
+    {
+        return $this->role === 'pimpinan';
+    }
+
+    public function isPetugas()
+    {
+        return $this->role === 'petugas';
     }
 }
